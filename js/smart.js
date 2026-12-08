@@ -143,7 +143,7 @@ function initSmart(){
     msg(L('Allow the camera…'));
     const c=await CamTrack.live($('dvCamHost'),{onMove:m=>onMove(m),onMsg:(t,bad)=>msg(t,bad)});if(!c)return;
     cubeReady(L('Camera'),'dvCam',()=>c.stop(),()=>c.reset());setModel(solved());scrReset();
-    msg(L('Hold your solved cube inside the square: top side tilted toward the camera.'));};
+    msg(L('Show your solved cube to the camera, top side tilted toward it. Anywhere in view is fine.'));};
   const fail=e=>{const m=String(e&&e.message||e);disconnect(true);panel.hidden=false;
     msg(/cancel|chosen|User/i.test(m)?L('No device chosen.'):L('Could not connect: ')+m,true);};
 

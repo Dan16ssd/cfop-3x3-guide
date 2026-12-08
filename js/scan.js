@@ -100,13 +100,30 @@ function initScan(){
   const video=$('scVideo'),grid=$('scGrid'),off=$('scOff'),stepBox=$('scStep'),net=$('scNet'),pal=$('scPal'),msg=$('scMsg');
   const raw={},man={};SC_FACES.forEach(f=>{raw[f.k]=new Array(9).fill(null);man[f.k]=new Array(9).fill(null);});
   let ref={...SC_REF0},cur=0,stream=null,loop=0,paint='W',live=new Array(9).fill(null);
-  const near=rgb=>{const l=scLab(rgb);let best=null,bd=1e9;for(const c in ref){const m=scLab(ref[c]);const d=(l[0]-m[0])**2*0.6+(l[1]-m[1])**2+(l[2]-m[2])**2;if(d<bd){bd=d;best=c;}}return best;};
-  const col=(f,i)=>i===4?f.c:(man[f.k][i]||(raw[f.k][i]?near(raw[f.k][i]):null));
+  // color distance: hue and colorfulness count most, brightness less (shadows change brightness, not hue)
+  const dist=(l,m)=>(l[0]-m[0])**2*0.3+(l[1]-m[1])**2+(l[2]-m[2])**2;
+  const near=rgb=>{const l=scLab(rgb);let best=null,bd=1e9;for(const c in ref){const d=dist(l,scLab(ref[c]));if(d<bd){bd=d;best=c;}}return best;};
+  /* when all 6 sides are in: every color must appear exactly 9 times. Give each sticker a color so the total mismatch against
+     this cube's own center colors is smallest under that rule. This is what stops lime green turning yellow or orange turning red. */
+  let fit=null;
+  function solveFit(){fit=null;if(!SC_FACES.every(f=>raw[f.k][0]))return;
+    const cap={};'WYGBRO'.split('').forEach(c=>cap[c]=8);const items=[];
+    SC_FACES.forEach(f=>{for(let i=0;i<9;i++){if(i===4)continue;if(man[f.k][i])cap[man[f.k][i]]--;else items.push({k:f.k,i,l:scLab(raw[f.k][i])});}});
+    if(Object.values(cap).some(v=>v<0))return;
+    const C=Object.keys(cap),R={};C.forEach(c=>R[c]=scLab(ref[c]));
+    const pairs=[];items.forEach((it,a)=>C.forEach(c=>pairs.push([dist(it.l,R[c]),a,c])));pairs.sort((x,y)=>x[0]-y[0]);
+    const got=new Array(items.length).fill(null);for(const [,a,c] of pairs){if(got[a]||cap[c]<=0)continue;got[a]=c;cap[c]--;}
+    if(got.some(x=>!x))return;
+    for(let pass=0,ch=true;ch&&pass<30;pass++){ch=false;   // swap pairs while that lowers the total mismatch
+      for(let a=0;a<items.length;a++)for(let b=a+1;b<items.length;b++){const ca=got[a],cb=got[b];if(ca===cb)continue;
+        if(dist(items[a].l,R[cb])+dist(items[b].l,R[ca])<dist(items[a].l,R[ca])+dist(items[b].l,R[cb])-1e-6){got[a]=cb;got[b]=ca;ch=true;}}}
+    fit={};items.forEach((it,a)=>{fit[it.k+it.i]=got[a];});}
+  const col=(f,i)=>i===4?f.c:(man[f.k][i]||(raw[f.k][i]?(fit&&fit[f.k+i])||near(raw[f.k][i]):null));
   const faces=()=>{const o={};SC_FACES.forEach(f=>{o[f.k]=[...Array(9)].map((_,i)=>col(f,i));});return o;};
   const scanned=f=>raw[f.k][0]!==null||man[f.k].some((x,i)=>i!==4&&x);
   /* net */
   const NETPOS={U:[1,0],L:[0,1],F:[1,1],R:[2,1],B:[3,1],D:[1,2]};
-  function drawNet(){net.replaceChildren();
+  function drawNet(){solveFit();net.replaceChildren();
     SC_FACES.forEach((f,fi)=>{const g=document.createElement('div');g.className='sc-face'+(fi===cur&&stream?' on':'');g.style.gridColumn=NETPOS[f.k][0]+1;g.style.gridRow=NETPOS[f.k][1]+1;
       for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';const c=col(f,i);b.style.background=c?HEX[c]:'';b.className=c?'':'empty';
         if(i===4){b.disabled=true;b.title=L(COL_NAME[f.c]);}else{b.setAttribute('aria-label',L(COL_NAME[c]||'')||'?');b.onclick=()=>{man[f.k][i]=paint;drawNet();hideGuide();};}
@@ -123,12 +140,25 @@ function initScan(){
     cv.width=90;cv.height=90;cx.drawImage(video,x0,y0,s,s,0,0,90,90);const out=[];
     for(let i=0;i<9;i++){const r=Math.floor(i/3),c=i%3,d=cx.getImageData(c*30+9,r*30+9,12,12).data;let R=0,G=0,B=0;for(let k=0;k<d.length;k+=4){R+=d[k];G+=d[k+1];B+=d[k+2];}const m=d.length/4;out.push([R/m,G/m,B/m]);}
     return out;}
-  function tick(){const s=sample();if(s){live=s;s.forEach((rgb,i)=>{const c=near(rgb);cells[i].firstChild.style.background=HEX[c];});}loop=requestAnimationFrame(()=>setTimeout(tick,120));}
+  /* auto capture: when the side in the grid holds still for about half a second and its middle sticker is not a side already scanned */
+  let hist=[],stillT=0;
+  const newSide=()=>{const l=scLab(live[4]);return SC_FACES.every(g=>!raw[g.k][0]||dist(l,scLab(raw[g.k][4]))>220);};
+  const lit=()=>live.every(x=>Math.max(...x)>45);
+  function tick(){const s=sample(),now=performance.now();
+    if(s){live=s;s.forEach((rgb,i)=>{const c=near(rgb);cells[i].firstChild.style.background=HEX[c];});
+      hist.push({t:now,s});while(hist.length>2&&hist[1].t<=now-150)hist.shift();
+      const prev=hist[0].t<=now-150?hist[0].s:null;
+      const calm=prev&&s.every((x,i)=>Math.abs(x[0]-prev[i][0])+Math.abs(x[1]-prev[i][1])+Math.abs(x[2]-prev[i][2])<45);
+      const ready=calm&&lit()&&newSide()&&SC_FACES.some(g=>!scanned(g));
+      if(!ready)stillT=0;else if(!stillT)stillT=now;
+      grid.style.setProperty('--hold',stillT?Math.min(1,(now-stillT)/450):0);
+      if(stillT&&now-stillT>=450){stillT=0;capture();}}
+    loop=setTimeout(tick,40);}
   async function startCam(){
     try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:640},height:{ideal:480}},audio:false});}
     catch(e){msg.textContent=L('The camera could not start. Allow camera access, or paint the colors by tapping the stickers.');return;}
     video.srcObject=stream;await video.play().catch(()=>{});off.hidden=true;grid.hidden=false;page.classList.add('cam-on');tick();drawNet();drawStep();}
-  function stopCam(){cancelAnimationFrame(loop);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;off.hidden=false;grid.hidden=true;page.classList.remove('cam-on');}
+  function stopCam(){clearTimeout(loop);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;off.hidden=false;grid.hidden=true;page.classList.remove('cam-on');}
   function capture(){if(!stream||!live[0])return;const f=SC_FACES[cur];raw[f.k]=live.map(x=>x.slice());man[f.k]=new Array(9).fill(null);ref[f.c]=live[4].slice();
     hideGuide();const nx=SC_FACES.findIndex((g,i)=>i>cur&&!scanned(g));const any=SC_FACES.findIndex(g=>!scanned(g));
     cur=nx>=0?nx:any>=0?any:cur;drawNet();drawStep();
