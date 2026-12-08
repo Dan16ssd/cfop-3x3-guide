@@ -137,6 +137,13 @@ function initSmart(){
     }catch(e){fail(e);}};
   $('dvMoyu').onclick=()=>{disconnect(true);show('info','MoYu WeiLong AI');
     msg(L('MoYu AI cubes are not supported yet: the open Bluetooth libraries this site uses do not speak MoYu’s protocol, and it can’t be added safely without a real cube to test. For now, time with Space or a Stackmat.'));};
+  /* a normal cube through the camera (js/camtrack.js): same moves feed as a smart cube */
+  $('dvCam').onclick=async()=>{disconnect(true);show('cube',L('Camera'));
+    if(!window.CamTrack||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg(L('This browser can’t use the camera.'),true);return;}
+    msg(L('Allow the camera…'));
+    const c=await CamTrack.live($('dvCamHost'),{onMove:m=>onMove(m),onMsg:(t,bad)=>msg(t,bad)});if(!c)return;
+    cubeReady(L('Camera'),'dvCam',()=>c.stop(),()=>c.reset());setModel(solved());scrReset();
+    msg(L('Hold your solved cube inside the square: top side tilted toward the camera.'));};
   const fail=e=>{const m=String(e&&e.message||e);disconnect(true);panel.hidden=false;
     msg(/cancel|chosen|User/i.test(m)?L('No device chosen.'):L('Could not connect: ')+m,true);};
 

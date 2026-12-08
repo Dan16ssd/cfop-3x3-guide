@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Lao:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=202611232000">
+<link rel="stylesheet" href="css/style.css?v=202612080900">
 </head>
 <body>
 
@@ -37,6 +37,7 @@
   <a href="#yiheng">Yiheng Wang training</a>
   <a href="#timer">Timer</a>
   <a href="#scan">Scan cube</a>
+  <a href="#recon">Video reconstruct</a>
   <a href="#versus">Vs friend</a>
   <a href="#solver" data-solve>Solver</a>
   <a href="#roadmap">Roadmap</a>
@@ -89,6 +90,7 @@
     <a class="tile" href="#recog" style="--c:var(--s-oll)"><b>Recognition trainer</b><span>Name the case, recall the alg</span></a>
     <a class="tile" href="#timer" style="--c:var(--yellow)"><b>Timer</b><span>Scrambles, ao5/ao12, your rank</span></a>
     <a class="tile" href="#scan" style="--c:var(--yellow)"><b>📷 Scan my cube</b><span>Camera reads your cube, Coach Dann explains the solve</span></a>
+    <a class="tile" href="#recon" style="--c:var(--yellow)"><b>🎥 Reconstruct from video</b><span>Upload a solve video, get every move, splits and TPS</span></a>
     <a class="tile" href="#versus" style="--c:var(--yellow)"><b>Vs friend</b><span>Race a friend on one scramble</span></a>
     <a class="tile" href="#solver" data-solve style="--c:var(--yellow)"><b>CFOP solver</b><span>Fastest solution for any scramble</span></a>
     <a class="tile" href="#playground" style="--c:var(--s-cross)"><b>3D Playground</b><span>Turn a 3D cube, try any alg</span></a>
@@ -502,13 +504,14 @@
   <div class="chap-head"><h2>Timer</h2></div>
   <div class="prose"><p>Hold <b>Space</b> (or press and hold the clock on a phone) until it turns green, release to start, press any key or tap to stop. Scrambles are random 20-move sequences: scramble with white on top and green in front, the WCA way.</p><p>Got a smart cube or a pro timer? Connect it here: its solves are saved just like Space-bar solves.</p></div>
   <div class="dv-bar" id="dvBar">
-    <div class="dv-grp"><span class="muted">Smart cube</span><button class="sm" id="dvGan" type="button">GAN</button><button class="sm" id="dvOther" type="button">QiYi / GoCube / GiiKER</button><button class="sm" id="dvMoyu" type="button">MoYu AI</button></div>
+    <div class="dv-grp"><span class="muted">Smart cube</span><button class="sm" id="dvGan" type="button">GAN</button><button class="sm" id="dvOther" type="button">QiYi / GoCube / GiiKER</button><button class="sm" id="dvCam" type="button">📷 Camera</button><button class="sm" id="dvMoyu" type="button">MoYu AI</button></div>
     <div class="dv-grp"><span class="muted">Pro timer</span><button class="sm" id="dvGanT" type="button">GAN Smart Timer</button><button class="sm" id="dvMat" type="button">SpeedStacks / Stackmat</button></div>
   </div>
   <div class="dv-panel" id="dvPanel" hidden>
     <div class="dv-head"><b id="dvName"></b><span class="muted" id="dvInfo"></span><span class="dv-sp"></span><button class="sm" id="dvSync" type="button">Mark as solved</button><button class="sm" id="dvOff" type="button">Disconnect</button></div>
     <label class="dv-mic" id="dvMic" hidden><span class="muted">Audio input</span> <select id="dvMicSel"></select></label>
     <p class="dv-msg" id="dvMsg" aria-live="polite"></p>
+    <div id="dvCamHost"></div>
     <div class="dv-main"><div class="dv-cube" id="dv3d"></div><div class="dv-scr" id="dvScr"></div></div>
     <div class="dv-res" id="dvRes" aria-live="polite"></div>
   </div>
@@ -523,6 +526,11 @@
   </div>
   <div class="group-title">Rank ladder</div>
   <div class="ladder" id="ladder"></div>
+</div></section>
+
+<section class="chap" id="recon"><div class="wrap">
+  <div class="chap-head"><span class="tag dark-ink" style="background:var(--yellow)">New</span><h2>Reconstruct a solve from video</h2></div>
+  <div id="rcRoot"></div>
 </div></section>
 
 <section class="chap" id="scan"><div class="wrap">
@@ -629,16 +637,17 @@ addEventListener('DOMContentLoaded',function(){try{
   }).catch(function(){});
 }catch(e){}});
 </script>
-<script src="js/zbll-data.js?v=202611232000"></script>
-<script src="js/f2l-data.js?v=202611232000"></script>
-<script src="js/solver.js?v=202611232000"></script>
-<script src="js/cube3d.js?v=202611232000"></script>
-<script src="js/hands3d.js?v=202611232000"></script>
-<script src="js/i18n.js?v=202611232000"></script>
-<script src="js/app.js?v=202611232000"></script>
-<script src="js/learn.js?v=202611232000"></script>
-<script src="js/scan.js?v=202611232000"></script>
-<script src="js/smart.js?v=202611232000"></script>
-<script src="js/easyf2l.js?v=202611232000"></script>
+<script src="js/zbll-data.js?v=202612080900"></script>
+<script src="js/f2l-data.js?v=202612080900"></script>
+<script src="js/solver.js?v=202612080900"></script>
+<script src="js/cube3d.js?v=202612080900"></script>
+<script src="js/hands3d.js?v=202612080900"></script>
+<script src="js/i18n.js?v=202612080900"></script>
+<script src="js/app.js?v=202612080900"></script>
+<script src="js/learn.js?v=202612080900"></script>
+<script src="js/scan.js?v=202612080900"></script>
+<script src="js/smart.js?v=202612080900"></script>
+<script src="js/easyf2l.js?v=202612080900"></script>
+<script src="js/camtrack.js?v=202612080900"></script>
 </body>
 </html>
